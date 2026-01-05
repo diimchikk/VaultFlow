@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache'
 import { revalidateTag } from 'next/cache'
-import type { WalletBalance, Transaction } from './types'
+import type { WalletBalance, Transaction, SerializedWalletBalance, SerializedTransaction } from './types'
 import { CACHE_DURATION } from './constants'
 import {
   getWalletBalance as fetchWalletBalance,
@@ -8,6 +8,25 @@ import {
   getAllTransactions as fetchAllTransactions,
   getCurrentGasPrice as fetchCurrentGasPrice,
 } from './etherscan'
+
+function serializeWalletBalance(balance: WalletBalance): SerializedWalletBalance {
+  return {
+    total: balance.total.toString(),
+    token: balance.token.toString(),
+    usdc: balance.usdc.toString(),
+    tokenSymbol: balance.tokenSymbol,
+    lastUpdated: balance.lastUpdated,
+  }
+}
+
+function serializeTransaction(tx: Transaction): SerializedTransaction {
+  return {
+    ...tx,
+    value: tx.value.toString(),
+    gasUsed: tx.gasUsed ? tx.gasUsed.toString() : undefined,
+    gasPrice: tx.gasPrice ? tx.gasPrice.toString() : undefined,
+  }
+}
 
 function getPublicKey(): string {
   const publicKey = process.env.PUBLIC_KEY
@@ -35,7 +54,7 @@ function getCoinSymbol(): string {
 
 export function getCachedWalletBalance(address: string) {
   return unstable_cache(
-    async (): Promise<WalletBalance> => {
+    async (): Promise<SerializedWalletBalance> => {
       const coinHash = getCoinHash()
       const coinSymbol = getCoinSymbol()
 
@@ -47,13 +66,15 @@ export function getCachedWalletBalance(address: string) {
       const total = ethBalance + tokenBalance
       const lastUpdated = Date.now()
 
-      return {
+      const balance: WalletBalance = {
         total,
         token: tokenBalance,
         usdc: BigInt(0),
         tokenSymbol: coinSymbol,
         lastUpdated,
       }
+
+      return serializeWalletBalance(balance)
     },
     ['wallet-balance', address],
     {
@@ -65,8 +86,9 @@ export function getCachedWalletBalance(address: string) {
 
 export function getCachedTokenBalance(address: string, tokenAddress: string) {
   return unstable_cache(
-    async (): Promise<bigint> => {
-      return await fetchTokenBalance(address, tokenAddress)
+    async (): Promise<string> => {
+      const balance = await fetchTokenBalance(address, tokenAddress)
+      return balance.toString()
     },
     ['token-balance', address, tokenAddress],
     {
@@ -78,8 +100,9 @@ export function getCachedTokenBalance(address: string, tokenAddress: string) {
 
 export function getCachedTransactions(address: string, tokenAddress: string) {
   return unstable_cache(
-    async (): Promise<Transaction[]> => {
-      return await fetchAllTransactions(address, tokenAddress)
+    async (): Promise<SerializedTransaction[]> => {
+      const transactions = await fetchAllTransactions(address, tokenAddress)
+      return transactions.map(serializeTransaction)
     },
     ['transactions', address, tokenAddress],
     {
@@ -91,8 +114,9 @@ export function getCachedTransactions(address: string, tokenAddress: string) {
 
 export function getCachedGasPrice() {
   return unstable_cache(
-    async (): Promise<bigint> => {
-      return await fetchCurrentGasPrice()
+    async (): Promise<string> => {
+      const gasPrice = await fetchCurrentGasPrice()
+      return gasPrice.toString()
     },
     ['gas-price'],
     {
@@ -103,8 +127,8 @@ export function getCachedGasPrice() {
 }
 
 export async function getCachedWalletData(): Promise<{
-  balance: WalletBalance
-  transactions: Transaction[]
+  balance: SerializedWalletBalance
+  transactions: SerializedTransaction[]
 }> {
   const publicKey = getPublicKey()
   const coinHash = getCoinHash()

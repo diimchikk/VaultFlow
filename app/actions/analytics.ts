@@ -1,6 +1,6 @@
 'use server'
 
-import type { ProfitLossData, TimePeriod, Transaction } from '@/lib/types'
+import type { ProfitLossData, TimePeriod, SerializedTransaction } from '@/lib/types'
 import { getCachedTransactions, getCachedWalletBalance } from '@/lib/cache'
 import {
   calculateProfitLoss as calculatePL,
@@ -30,8 +30,8 @@ export async function getProfitLoss(
     ])
 
     const profitLossData = calculatePL(
-      transactions,
-      walletBalance.token,
+      transactions as any,
+      BigInt(walletBalance.token),
       publicKey,
       period
     )
@@ -73,7 +73,7 @@ export async function getTransactionStatistics(): Promise<{
     const { publicKey, coinHash } = getEnvConfig()
     const transactions = await getCachedTransactions(publicKey, coinHash)
 
-    const stats = getTransactionStats(transactions, publicKey)
+    const stats = getTransactionStats(transactions as any, publicKey)
 
     return { success: true, data: stats }
   } catch (error) {
@@ -86,7 +86,7 @@ export async function getTransactionStatistics(): Promise<{
 
 export async function getTransactionHistory(): Promise<{
   success: boolean
-  data?: Transaction[]
+  data?: SerializedTransaction[]
   error?: string
 }> {
   try {

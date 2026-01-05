@@ -15,9 +15,10 @@ export const CACHE_DURATION = {
 } as const
 
 export const ETHERSCAN_API = {
-  BASE_URL: 'https://api.etherscan.io/api',
+  BASE_URL: 'https://api.etherscan.io/v2/api',
   RATE_LIMIT: 5,
   TIMEOUT: 10000,
+  CHAIN_ID: '1',
 } as const
 
 export const BLOCKCHAIN_CONFIG = {

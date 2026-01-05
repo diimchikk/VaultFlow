@@ -6,6 +6,14 @@ export interface WalletBalance {
   lastUpdated: number
 }
 
+export interface SerializedWalletBalance {
+  total: string
+  token: string
+  usdc: string
+  tokenSymbol: string
+  lastUpdated: number
+}
+
 export interface Transaction {
   hash: string
   from: string
@@ -15,6 +23,19 @@ export interface Transaction {
   blockNumber: number
   gasUsed?: bigint
   gasPrice?: bigint
+  status: TransactionStatus
+  tokenAddress?: string
+}
+
+export interface SerializedTransaction {
+  hash: string
+  from: string
+  to: string
+  value: string
+  timestamp: number
+  blockNumber: number
+  gasUsed?: string
+  gasPrice?: string
   status: TransactionStatus
   tokenAddress?: string
 }

@@ -50,7 +50,7 @@ async function fetchFromEtherscan<T>(params: Record<string, string>): Promise<T>
   const apiKey = getApiKey()
   const url = new URL(ETHERSCAN_API.BASE_URL)
   
-  Object.entries({ ...params, apikey: apiKey }).forEach(([key, value]) => {
+  Object.entries({ ...params, chainid: ETHERSCAN_API.CHAIN_ID, apikey: apiKey }).forEach(([key, value]) => {
     url.searchParams.append(key, value)
   })
 

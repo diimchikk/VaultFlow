@@ -4,10 +4,11 @@ export function formatAddress(address: string, chars = 4): string {
   return `${address.slice(0, chars + 2)}...${address.slice(-chars)}`
 }
 
-export function formatBalance(balance: bigint, decimals = 18): string {
+export function formatBalance(balance: bigint | string, decimals = 18): string {
+  const balanceBigInt = typeof balance === 'string' ? BigInt(balance) : balance
   const divisor = BigInt(10 ** decimals)
-  const wholePart = balance / divisor
-  const fractionalPart = balance % divisor
+  const wholePart = balanceBigInt / divisor
+  const fractionalPart = balanceBigInt % divisor
   const fractionalString = fractionalPart.toString().padStart(decimals, '0')
   const trimmedFractional = fractionalString.slice(0, 4).replace(/0+$/, '')
   

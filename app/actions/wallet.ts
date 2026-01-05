@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import type { TransactionResponse, WalletBalance, GasEstimate } from '@/lib/types'
+import type { TransactionResponse, SerializedWalletBalance, GasEstimate } from '@/lib/types'
 import {
   sendToken,
   estimateGas as estimateGasUtil,
@@ -31,7 +31,7 @@ function getEnvConfig() {
   return { publicKey, coinHash }
 }
 
-export async function getWalletBalance(): Promise<WalletBalance> {
+export async function getWalletBalance(): Promise<SerializedWalletBalance> {
   try {
     const { publicKey } = getEnvConfig()
     return await getCachedWalletBalance(publicKey)
