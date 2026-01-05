@@ -1,20 +1,27 @@
 'use client'
 
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { SerializedWalletBalance } from '@/lib/types'
 import { AnimatedNumber } from './AnimatedNumber'
+import { DepositModal } from './DepositModal'
+import { WithdrawModal } from './WithdrawModal'
+import { formatBalance } from '@/lib/utils'
 
 interface WalletCardProps {
   balance: SerializedWalletBalance
 }
 
 export function WalletCard({ balance }: WalletCardProps) {
+  const [isDepositOpen, setIsDepositOpen] = useState(false)
+  const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
+
   const handleDeposit = () => {
-    console.log('Deposit clicked')
+    setIsDepositOpen(true)
   }
 
   const handleWithdraw = () => {
-    console.log('Withdraw clicked')
+    setIsWithdrawOpen(true)
   }
 
   return (
@@ -86,6 +93,20 @@ export function WalletCard({ balance }: WalletCardProps) {
           ↑ Withdraw
         </motion.button>
       </div>
+
+      <DepositModal
+        isOpen={isDepositOpen}
+        onClose={() => setIsDepositOpen(false)}
+        availableBalance={formatBalance(balance.token)}
+        tokenSymbol={balance.tokenSymbol}
+      />
+
+      <WithdrawModal
+        isOpen={isWithdrawOpen}
+        onClose={() => setIsWithdrawOpen(false)}
+        availableBalance={formatBalance(balance.token)}
+        tokenSymbol={balance.tokenSymbol}
+      />
     </div>
   )
 }
