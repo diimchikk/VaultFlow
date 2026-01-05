@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { ProfitLossData, TimePeriod } from '@/lib/types'
 import { AnimatedNumber } from './AnimatedNumber'
+import { ProfitLossChart } from './ProfitLossChart'
 
 interface ProfitLossCardProps {
   initialData: ProfitLossData
@@ -79,14 +80,10 @@ export function ProfitLossCard({ initialData, initialPeriod }: ProfitLossCardPro
         ))}
       </div>
 
-      <div className="h-64 bg-gray-50 rounded-xl flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-text-secondary mb-2">Chart placeholder</p>
-          <p className="text-xs text-text-secondary">
-            {data.chartData.length} data points ready
-          </p>
-        </div>
-      </div>
+      <ProfitLossChart 
+        data={data.chartData}
+        isPositive={isPositive}
+      />
     </div>
   )
 }
