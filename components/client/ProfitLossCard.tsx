@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { motion } from 'framer-motion'
 import type { ProfitLossData, TimePeriod } from '@/lib/types'
-import { formatCurrency, formatPercent } from '@/lib/utils'
+import { AnimatedNumber } from './AnimatedNumber'
 
 interface ProfitLossCardProps {
   initialData: ProfitLossData
@@ -38,26 +39,43 @@ export function ProfitLossCard({ initialData, initialPeriod }: ProfitLossCardPro
           className="text-5xl font-bold mb-2"
           style={{ color: isPositive ? '#10B981' : '#EF4444' }}
         >
-          {isPositive ? '+' : ''}{formatCurrency(data.change)}
+          <AnimatedNumber
+            value={data.change}
+            format="currency"
+            prefix={isPositive ? '+' : ''}
+            className="inline-block"
+          />
         </h3>
         <p className="text-text-secondary text-sm">
-          Past Day • {formatPercent(data.changePercent)}
+          Past Day •{' '}
+          <AnimatedNumber
+            value={data.changePercent}
+            format="percent"
+            suffix="%"
+            className="inline-block"
+          />
         </p>
       </div>
 
       <div className="flex gap-2 mb-6">
         {TIME_PERIODS.map((p) => (
-          <button
+          <motion.button
             key={p}
             onClick={() => handlePeriodChange(p)}
-            className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+            className={`px-3 py-1 rounded-lg text-sm font-medium ${
               period === p
                 ? 'bg-primary text-white'
-                : 'bg-gray-100 text-text-secondary hover:bg-gray-200'
+                : 'bg-gray-100 text-text-secondary'
             }`}
+            whileHover={{
+              scale: 1.1,
+              y: -2,
+            }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 17 }}
           >
             {p}
-          </button>
+          </motion.button>
         ))}
       </div>
 
