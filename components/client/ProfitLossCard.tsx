@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { useState, useTransition } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import type { ProfitLossData, TimePeriod } from '@/lib/types'
 import { AnimatedNumber } from './AnimatedNumber'
 import { ProfitLossChart } from './ProfitLossChart'
+import { getProfitLoss } from '@/app/actions/analytics'
 
 interface ProfitLossCardProps {
   initialData: ProfitLossData
@@ -16,12 +17,20 @@ const TIME_PERIODS: TimePeriod[] = ['1H', '6H', '1D', '1W', '1M', 'All']
 export function ProfitLossCard({ initialData, initialPeriod }: ProfitLossCardProps) {
   const [period, setPeriod] = useState<TimePeriod>(initialPeriod)
   const [data, setData] = useState<ProfitLossData>(initialData)
+  const [isPending, startTransition] = useTransition()
 
-  const handlePeriodChange = (newPeriod: TimePeriod) => {
+  const handlePeriodChange = async (newPeriod: TimePeriod) => {
     if (newPeriod === period) return
     
-    console.log('Period changed:', newPeriod)
     setPeriod(newPeriod)
+    
+    startTransition(async () => {
+      const result = await getProfitLoss(newPeriod)
+      
+      if (result.success && result.data) {
+        setData(result.data)
+      }
+    })
   }
 
   const isPositive = data.change > 0
@@ -63,16 +72,17 @@ export function ProfitLossCard({ initialData, initialPeriod }: ProfitLossCardPro
           <motion.button
             key={p}
             onClick={() => handlePeriodChange(p)}
-            className={`px-3 py-1 rounded-lg text-sm font-medium ${
+            disabled={isPending}
+            className={`px-3 py-1 rounded-lg text-sm font-medium transition-opacity ${
               period === p
                 ? 'bg-primary text-white'
                 : 'bg-gray-100 text-text-secondary'
-            }`}
-            whileHover={{
+            } ${isPending ? 'opacity-50 cursor-not-allowed' : ''}`}
+            whileHover={!isPending ? {
               scale: 1.1,
               y: -2,
-            }}
-            whileTap={{ scale: 0.95 }}
+            } : {}}
+            whileTap={!isPending ? { scale: 0.95 } : {}}
             transition={{ type: 'spring', stiffness: 400, damping: 17 }}
           >
             {p}
@@ -80,10 +90,32 @@ export function ProfitLossCard({ initialData, initialPeriod }: ProfitLossCardPro
         ))}
       </div>
 
-      <ProfitLossChart 
-        data={data.chartData}
-        isPositive={isPositive}
-      />
+      <div className="relative">
+        {isPending && (
+          <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center rounded-xl">
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+              className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full"
+            />
+          </div>
+        )}
+        
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={period}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.3 }}
+          >
+            <ProfitLossChart 
+              data={data.chartData}
+              isPositive={isPositive}
+            />
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </div>
   )
 }
