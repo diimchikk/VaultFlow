@@ -99,7 +99,6 @@ export function WalletCard({ balance }: WalletCardProps) {
       <DepositModal
         isOpen={isDepositOpen}
         onClose={() => setIsDepositOpen(false)}
-        availableBalance={formatBalance(balance.token, tokenDecimals)}
         tokenSymbol={balance.tokenSymbol}
       />
 

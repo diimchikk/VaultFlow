@@ -191,3 +191,15 @@ export async function refreshBalance(): Promise<{ success: boolean }> {
   }
 }
 
+export async function getPublicKey(): Promise<{ success: boolean; publicKey?: string; error?: string }> {
+  try {
+    const { publicKey } = getEnvConfig()
+    return { success: true, publicKey }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to get public key',
+    }
+  }
+}
+
