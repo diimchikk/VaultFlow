@@ -24,6 +24,8 @@ export function WalletCard({ balance }: WalletCardProps) {
     setIsWithdrawOpen(true)
   }
 
+  const tokenDecimals = 6
+
   return (
     <div className="bg-white rounded-2xl shadow-card p-8">
       <div className="mb-6">
@@ -41,7 +43,7 @@ export function WalletCard({ balance }: WalletCardProps) {
       <div className="mb-6">
         <h3 className="text-5xl font-bold text-text-primary mb-2">
           <AnimatedNumber
-            value={balance.token}
+            value={parseFloat(formatBalance(balance.token, tokenDecimals)) || 0}
             format="decimal"
             decimals={2}
             className="inline-block"
@@ -51,7 +53,7 @@ export function WalletCard({ balance }: WalletCardProps) {
         <p className="text-text-secondary text-sm">
           Portfolio (Not USDC): $
           <AnimatedNumber
-            value={balance.token}
+            value={parseFloat(formatBalance(balance.token, tokenDecimals)) || 0}
             format="decimal"
             decimals={2}
             className="inline-block"
@@ -97,14 +99,14 @@ export function WalletCard({ balance }: WalletCardProps) {
       <DepositModal
         isOpen={isDepositOpen}
         onClose={() => setIsDepositOpen(false)}
-        availableBalance={formatBalance(balance.token)}
+        availableBalance={formatBalance(balance.token, tokenDecimals)}
         tokenSymbol={balance.tokenSymbol}
       />
 
       <WithdrawModal
         isOpen={isWithdrawOpen}
         onClose={() => setIsWithdrawOpen(false)}
-        availableBalance={formatBalance(balance.token)}
+        availableBalance={formatBalance(balance.token, tokenDecimals)}
         tokenSymbol={balance.tokenSymbol}
       />
     </div>

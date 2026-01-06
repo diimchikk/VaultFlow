@@ -48,7 +48,7 @@ export function AnimatedNumber({
   } else {
     formatOptions = {
       minimumFractionDigits: decimals ?? 2,
-      maximumFractionDigits: decimals ?? 4,
+      maximumFractionDigits: decimals ?? 2,
     }
   }
 
