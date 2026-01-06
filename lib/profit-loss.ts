@@ -1,6 +1,6 @@
 import type { Transaction, ProfitLossData, TimePeriod, ChartPoint } from './types'
 import { TIME_PERIODS, UI_CONFIG } from './constants'
-import { formatChartDate, calculatePercentChange } from './utils'
+import { formatChartDate, calculatePercentChange, formatTokenValue } from './utils'
 
 export function filterTransactionsByPeriod(
   transactions: Transaction[],
@@ -24,10 +24,20 @@ export function calculateNetFlow(
 
   const normalizedAddress = walletAddress.toLowerCase()
 
-  transactions.forEach(tx => {
+  transactions.forEach((tx, index) => {
     if (tx.to.toLowerCase() === normalizedAddress) {
+      console.log(`[calculateNetFlow] Deposit #${index + 1}`, {
+        hash: tx.hash.slice(0, 10) + '...',
+        value: tx.value.toString(),
+        valueUSD: formatTokenValue(tx.value),
+      })
       deposits += tx.value
     } else if (tx.from.toLowerCase() === normalizedAddress) {
+      console.log(`[calculateNetFlow] Withdrawal #${index + 1}`, {
+        hash: tx.hash.slice(0, 10) + '...',
+        value: tx.value.toString(),
+        valueUSD: formatTokenValue(tx.value),
+      })
       withdrawals += tx.value
     }
   })
@@ -86,7 +96,7 @@ export function generateChartData(
       {
         timestamp: Date.now(),
         date: formatChartDate(Date.now(), period),
-        value: Number(currentBalance) / 1e18,
+        value: formatTokenValue(currentBalance),
       },
     ]
   }
@@ -103,13 +113,27 @@ export function generateChartData(
     points.push({
       timestamp: timestamp * 1000,
       date: formatChartDate(timestamp * 1000, period),
-      value: Number(balance) / 1e18,
+      value: formatTokenValue(balance),
     })
   })
 
   points.sort((a, b) => a.timestamp - b.timestamp)
 
-  return sampleChartPoints(points, UI_CONFIG.CHART_POINTS)
+  const sampledPoints = sampleChartPoints(points, UI_CONFIG.CHART_POINTS)
+  
+  console.log('[generateChartData] Chart points', {
+    totalPoints: points.length,
+    sampledPoints: sampledPoints.length,
+    firstPoint: sampledPoints[0],
+    lastPoint: sampledPoints[sampledPoints.length - 1],
+    allPoints: sampledPoints.map(p => ({
+      date: p.date,
+      value: p.value,
+      timestamp: new Date(p.timestamp).toISOString(),
+    })),
+  })
+
+  return sampledPoints
 }
 
 export function sampleChartPoints(
@@ -141,10 +165,21 @@ export function calculateProfitLoss(
   walletAddress: string,
   period: TimePeriod
 ): ProfitLossData {
+  console.log('[calculateProfitLoss] Starting', {
+    period,
+    currentBalance: currentBalance.toString(),
+    totalTransactions: transactions.length,
+  })
+
   const filteredTxs = filterTransactionsByPeriod(transactions, period)
+  console.log('[calculateProfitLoss] Filtered transactions', {
+    period,
+    filteredCount: filteredTxs.length,
+  })
 
   if (filteredTxs.length === 0) {
-    const currentValue = Number(currentBalance) / 1e18
+    const currentValue = formatTokenValue(currentBalance)
+    console.log('[calculateProfitLoss] No transactions in period', { currentValue })
 
     return {
       current: currentValue,
@@ -163,13 +198,28 @@ export function calculateProfitLoss(
     }
   }
 
-  const { netFlow } = calculateNetFlow(filteredTxs, walletAddress)
+  const { netFlow, deposits, withdrawals } = calculateNetFlow(filteredTxs, walletAddress)
   const initialBalance = currentBalance - netFlow
 
-  const currentValue = Number(currentBalance) / 1e18
-  const initialValue = Number(initialBalance) / 1e18
+  console.log('[calculateProfitLoss] Flow calculation', {
+    deposits: deposits.toString(),
+    withdrawals: withdrawals.toString(),
+    netFlow: netFlow.toString(),
+    currentBalance: currentBalance.toString(),
+    initialBalance: initialBalance.toString(),
+  })
+
+  const currentValue = formatTokenValue(currentBalance)
+  const initialValue = formatTokenValue(initialBalance)
   const change = currentValue - initialValue
   const changePercent = calculatePercentChange(currentValue, initialValue)
+
+  console.log('[calculateProfitLoss] Values calculated', {
+    currentValue,
+    initialValue,
+    change,
+    changePercent,
+  })
 
   const chartData = generateChartData(
     filteredTxs,
@@ -277,13 +327,13 @@ export function getTransactionStats(
   })
 
   const averageDeposit =
-    depositCount > 0 ? Number(totalDeposits) / 1e18 / depositCount : 0
+    depositCount > 0 ? formatTokenValue(totalDeposits) / depositCount : 0
   const averageWithdrawal =
-    withdrawalCount > 0 ? Number(totalWithdrawals) / 1e18 / withdrawalCount : 0
+    withdrawalCount > 0 ? formatTokenValue(totalWithdrawals) / withdrawalCount : 0
 
   return {
-    totalDeposits: Number(totalDeposits) / 1e18,
-    totalWithdrawals: Number(totalWithdrawals) / 1e18,
+    totalDeposits: formatTokenValue(totalDeposits),
+    totalWithdrawals: formatTokenValue(totalWithdrawals),
     depositCount,
     withdrawalCount,
     averageDeposit,

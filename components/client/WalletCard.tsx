@@ -35,7 +35,7 @@ export function WalletCard({ balance }: WalletCardProps) {
           </div>
           <div>
             <h2 className="text-xl font-bold text-text-primary">My Wallet</h2>
-            <p className="text-sm text-text-secondary">Joined Nov 2025</p>
+            <p className="text-sm text-text-secondary">Joined January 2026</p>
           </div>
         </div>
       </div>
@@ -51,7 +51,7 @@ export function WalletCard({ balance }: WalletCardProps) {
           {' '}{balance.tokenSymbol}
         </h3>
         <p className="text-text-secondary text-sm">
-          Portfolio (Not USDC): $
+          Portfolio : $
           <AnimatedNumber
             value={parseFloat(formatBalance(balance.token, tokenDecimals)) || 0}
             format="decimal"

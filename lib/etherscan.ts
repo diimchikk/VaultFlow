@@ -172,14 +172,11 @@ export async function getAllTransactions(
   address: string,
   tokenAddress: string
 ): Promise<Transaction[]> {
-  const [ethTransactions, tokenTransactions] = await Promise.all([
-    getTransactions(address),
-    getTokenTransactions(address, tokenAddress),
-  ])
-
-  const combined = [...ethTransactions, ...tokenTransactions]
+  // Only return token transactions (not ETH transactions)
+  // ETH transactions have 18 decimals, token transactions have varying decimals (USDT = 6)
+  const tokenTransactions = await getTokenTransactions(address, tokenAddress)
   
-  return combined.sort((a, b) => b.timestamp - a.timestamp)
+  return tokenTransactions.sort((a, b) => b.timestamp - a.timestamp)
 }
 
 function transformEtherscanTransaction(tx: EtherscanTransaction): Transaction {

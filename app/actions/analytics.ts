@@ -1,6 +1,6 @@
 'use server'
 
-import type { ProfitLossData, TimePeriod, SerializedTransaction } from '@/lib/types'
+import type { ProfitLossData, TimePeriod, SerializedTransaction, Transaction } from '@/lib/types'
 import { getCachedTransactions, getCachedWalletBalance } from '@/lib/cache'
 import {
   calculateProfitLoss as calculatePL,
@@ -18,26 +18,52 @@ function getEnvConfig() {
   return { publicKey, coinHash }
 }
 
+function deserializeTransactions(transactions: SerializedTransaction[]): Transaction[] {
+  return transactions.map(tx => ({
+    ...tx,
+    value: BigInt(tx.value),
+    gasUsed: tx.gasUsed ? BigInt(tx.gasUsed) : undefined,
+    gasPrice: tx.gasPrice ? BigInt(tx.gasPrice) : undefined,
+  }))
+}
+
 export async function getProfitLoss(
   period: TimePeriod = '6H'
 ): Promise<{ success: boolean; data?: ProfitLossData; error?: string }> {
   try {
+    console.log('[getProfitLoss] Starting', { period })
     const { publicKey, coinHash } = getEnvConfig()
+    console.log('[getProfitLoss] Config loaded', { publicKey, coinHash })
 
     const [transactions, walletBalance] = await Promise.all([
       getCachedTransactions(publicKey, coinHash),
       getCachedWalletBalance(publicKey),
     ])
 
+    console.log('[getProfitLoss] Data fetched', {
+      transactionsCount: transactions.length,
+      balance: walletBalance.token,
+    })
+
     const profitLossData = calculatePL(
-      transactions as any,
+      deserializeTransactions(transactions),
       BigInt(walletBalance.token),
       publicKey,
       period
     )
 
+    console.log('[getProfitLoss] Calculation complete', {
+      current: profitLossData.current,
+      change: profitLossData.change,
+      chartDataPoints: profitLossData.chartData.length,
+    })
+
     return { success: true, data: profitLossData }
   } catch (error) {
+    console.error('[getProfitLoss] Error occurred', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    })
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to calculate profit/loss',
@@ -73,7 +99,7 @@ export async function getTransactionStatistics(): Promise<{
     const { publicKey, coinHash } = getEnvConfig()
     const transactions = await getCachedTransactions(publicKey, coinHash)
 
-    const stats = getTransactionStats(transactions as any, publicKey)
+    const stats = getTransactionStats(deserializeTransactions(transactions), publicKey)
 
     return { success: true, data: stats }
   } catch (error) {

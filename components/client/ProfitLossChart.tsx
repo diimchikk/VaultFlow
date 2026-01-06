@@ -13,6 +13,13 @@ interface ProfitLossChartProps {
 export function ProfitLossChart({ data, isPositive }: ProfitLossChartProps) {
   const color = isPositive ? '#10B981' : '#EF4444'
 
+  console.log('[ProfitLossChart] Received data:', {
+    pointsCount: data.length,
+    firstPoint: data[0],
+    lastPoint: data[data.length - 1],
+    timestampTypes: data.map(p => typeof p.timestamp),
+  })
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -33,12 +40,16 @@ export function ProfitLossChart({ data, isPositive }: ProfitLossChartProps) {
           </defs>
 
           <XAxis 
-            dataKey="date" 
+            dataKey="timestamp"
+            type="number"
+            scale="time"
+            domain={['dataMin', 'dataMax']}
             hide 
           />
           <YAxis 
+            type="number"
+            domain={['auto', 'auto']}
             hide 
-            domain={['auto', 'auto']} 
           />
 
           <Tooltip 
@@ -53,8 +64,15 @@ export function ProfitLossChart({ data, isPositive }: ProfitLossChartProps) {
           <Area
             type="monotone"
             dataKey="value"
-            stroke={color}
+            stroke="none"
             fill="url(#colorGradient)"
+            fillOpacity={0.3}
+          />
+          
+          <Line
+            type="monotone"
+            dataKey="value"
+            stroke={color}
             strokeWidth={3}
             dot={false}
             activeDot={{ 
