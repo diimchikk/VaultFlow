@@ -85,6 +85,16 @@ export function parseEther(value: string): bigint {
   }
 }
 
+export function parseTokenAmount(value: string, decimals: number): bigint {
+  try {
+    const [whole = '0', fraction = '0'] = value.split('.')
+    const paddedFraction = fraction.padEnd(decimals, '0').slice(0, decimals)
+    return BigInt(whole) * BigInt(10 ** decimals) + BigInt(paddedFraction)
+  } catch {
+    return BigInt(0)
+  }
+}
+
 export function isValidAddress(address: string): boolean {
   return /^0x[a-fA-F0-9]{40}$/.test(address)
 }

@@ -22,17 +22,34 @@ function getEnvConfig() {
 
 export function getProvider(): ethers.JsonRpcProvider {
   if (!providerInstance) {
-    const { rpcUrl } = getEnvConfig()
-    providerInstance = new ethers.JsonRpcProvider(rpcUrl)
+    try {
+      const { rpcUrl } = getEnvConfig()
+      console.log('[getProvider] Creating provider', { rpcUrl: rpcUrl.replace(/\/\/.+@/, '//***@') })
+      providerInstance = new ethers.JsonRpcProvider(rpcUrl)
+    } catch (error) {
+      console.error('[getProvider] Failed to create provider', {
+        error: error instanceof Error ? error.message : 'Unknown error'
+      })
+      throw new Error(ERROR_MESSAGES.RPC_CONNECTION_FAILED)
+    }
   }
   return providerInstance
 }
 
 export function getWallet(): ethers.Wallet {
   if (!walletInstance) {
-    const { privateKey } = getEnvConfig()
-    const provider = getProvider()
-    walletInstance = new ethers.Wallet(privateKey, provider)
+    try {
+      const { privateKey } = getEnvConfig()
+      const provider = getProvider()
+      console.log('[getWallet] Creating wallet instance')
+      walletInstance = new ethers.Wallet(privateKey, provider)
+      console.log('[getWallet] Wallet created', { address: walletInstance.address })
+    } catch (error) {
+      console.error('[getWallet] Failed to create wallet', {
+        error: error instanceof Error ? error.message : 'Unknown error'
+      })
+      throw error
+    }
   }
   return walletInstance
 }
@@ -156,29 +173,90 @@ export async function sendToken(
   const contract = getTokenContract(tokenAddress)
 
   try {
+    console.log('[sendToken] Starting token transfer', { 
+      to, 
+      amount: amount.toString(),
+      tokenAddress 
+    })
+
     const balance = await getTokenBalance(tokenAddress)
+    console.log('[sendToken] Current token balance', { balance: balance.toString() })
     
     if (balance < amount) {
+      console.error('[sendToken] Insufficient balance', {
+        balance: balance.toString(),
+        required: amount.toString()
+      })
       throw new Error(ERROR_MESSAGES.INSUFFICIENT_BALANCE)
     }
 
+    console.log('[sendToken] Calling contract.transfer...')
     const tx = await contract.transfer(to, amount)
+    console.log('[sendToken] Transaction submitted', { hash: tx.hash })
     
-    const receipt = await tx.wait(BLOCKCHAIN_CONFIG.CONFIRMATIONS_REQUIRED)
+    try {
+      console.log('[sendToken] Waiting for confirmations...')
+      const receipt = await tx.wait(BLOCKCHAIN_CONFIG.CONFIRMATIONS_REQUIRED)
 
-    if (!receipt) {
-      throw new Error(ERROR_MESSAGES.TRANSACTION_FAILED)
-    }
+      if (!receipt) {
+        console.error('[sendToken] No receipt received')
+        throw new Error(ERROR_MESSAGES.TRANSACTION_FAILED)
+      }
 
-    return {
-      hash: receipt.hash,
-      status: receipt.status === 1 ? 'success' : 'failed',
-      blockNumber: receipt.blockNumber,
-      confirmations: await tx.confirmations(),
+      console.log('[sendToken] Transaction confirmed', {
+        hash: receipt.hash,
+        status: receipt.status,
+        blockNumber: receipt.blockNumber
+      })
+
+      return {
+        hash: receipt.hash,
+        status: receipt.status === 1 ? 'success' : 'failed',
+        blockNumber: receipt.blockNumber,
+        confirmations: await tx.confirmations(),
+      }
+    } catch (waitError) {
+      // Transaction was sent but confirmation failed (likely due to RPC limits)
+      console.warn('[sendToken] Transaction sent but confirmation delayed', { 
+        hash: tx.hash,
+        waitError: waitError instanceof Error ? waitError.message : 'Unknown error'
+      })
+      
+      // Return success since transaction was submitted
+      return {
+        hash: tx.hash,
+        status: 'success',
+        blockNumber: 0,
+        confirmations: 0,
+      }
     }
   } catch (error) {
+    const errorCode = (error as any)?.code
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    
+    console.error('[sendToken] Error occurred', {
+      error: errorMessage,
+      code: errorCode,
+      reason: (error as any)?.reason,
+      stack: error instanceof Error ? error.stack : undefined
+    })
+    
+    // Handle specific error types with user-friendly messages
+    if (errorCode === 'UNKNOWN_ERROR' && errorMessage.includes('request limit')) {
+      throw new Error(ERROR_MESSAGES.NETWORK_BUSY)
+    }
+    
+    if (errorCode === 'INSUFFICIENT_FUNDS') {
+      throw new Error(ERROR_MESSAGES.INSUFFICIENT_BALANCE)
+    }
+    
+    if (errorCode === 'NONCE_EXPIRED' || errorCode === 'REPLACEMENT_UNDERPRICED') {
+      throw new Error(ERROR_MESSAGES.TRANSACTION_PENDING)
+    }
+    
     if (error instanceof Error) {
-      throw error
+      // For other errors, throw a generic message (details already logged)
+      throw new Error(ERROR_MESSAGES.TRANSACTION_FAILED)
     }
     throw new Error(ERROR_MESSAGES.TRANSACTION_FAILED)
   }

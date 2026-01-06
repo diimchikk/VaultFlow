@@ -23,6 +23,7 @@ export const ETHERSCAN_API = {
 
 export const BLOCKCHAIN_CONFIG = {
   DECIMALS: 18,
+  TOKEN_DECIMALS: 6,
   CONFIRMATIONS_REQUIRED: 2,
   MAX_GAS_PRICE: BigInt('100000000000'),
   DEFAULT_GAS_LIMIT: BigInt('21000'),
@@ -47,10 +48,16 @@ export const ERROR_MESSAGES = {
   INVALID_ADDRESS: 'Invalid Ethereum address',
   INVALID_AMOUNT: 'Invalid amount specified',
   NETWORK_ERROR: 'Network error, please try again',
-  TRANSACTION_FAILED: 'Transaction failed',
+  TRANSACTION_FAILED: 'Transaction failed. Please check your balance and try again.',
   API_ERROR: 'API error occurred',
   MISSING_ENV: 'Required environment variables are missing',
   GAS_ESTIMATION_FAILED: 'Failed to estimate gas',
+  RPC_CONNECTION_FAILED: 'Failed to connect to Ethereum network',
+  CONTRACT_CALL_FAILED: 'Smart contract call failed',
+  INSUFFICIENT_GAS: 'Insufficient ETH for gas fees',
+  TRANSACTION_TIMEOUT: 'Transaction timed out',
+  NETWORK_BUSY: 'Network is busy. Please wait a moment and try again.',
+  TRANSACTION_PENDING: 'Transaction pending. Please wait for the previous transaction to complete.',
 } as const
 
 export const SUCCESS_MESSAGES = {
