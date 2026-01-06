@@ -169,3 +169,7 @@ export function retry<T>(
   })
 }
 
+export function formatTokenValue(value: bigint, decimals = 6): number {
+  return Number(value) / (10 ** decimals)
+}
+
