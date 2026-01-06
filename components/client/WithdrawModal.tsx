@@ -147,7 +147,7 @@ export function WithdrawModal({ isOpen, onClose, availableBalance, tokenSymbol }
                 </button>
               </div>
               <p className="mt-2 text-sm text-text-secondary">
-                Available: <AnimatedNumber value={parseFloat(availableBalance)} format="decimal" decimals={6} className="inline-block" /> {tokenSymbol}
+                Available: <AnimatedNumber value={parseFloat(availableBalance) || 0} format="decimal" decimals={2} className="inline-block" /> {tokenSymbol}
               </p>
             </div>
 
